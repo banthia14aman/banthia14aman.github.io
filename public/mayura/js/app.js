@@ -376,7 +376,7 @@ function paint() {
   tabs();
   $('notice').hidden = !store.stale;
   $('notice').textContent = store.stale ? 'The shared data can’t be reached right now, so what you see may be out of date.' : '';
-  $('where').textContent = store.mode === 'local' ? 'Saved in this browser only. Other phones won’t see what you do here.' : store.mode === 'shared' ? 'Shared live: everyone who opens this page signed in sees the same data.' : '';
+  $('where').textContent = store.mode === 'local' ? 'Saved in this browser only. Other phones won’t see what you do here.' : store.mode === 'shared' ? 'Shared live: everyone who opens this page signed in sees the same data, including what you type.' : '';
 }
 function restore() {
   for (const [id, v] of Object.entries(drafts[at] || {})) { const e = $(id); if (e && e.type !== 'file') { if (e.type === 'radio') e.checked = v; else e.value = v; } }
