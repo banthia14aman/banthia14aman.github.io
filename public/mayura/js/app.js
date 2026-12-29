@@ -1,6 +1,7 @@
 import * as R from './rules.js';
 import { store, open, put, patch, claim, reset } from './store.js';
 import { icon } from './icons.js';
+import { can3D } from './card3d.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('app-main');
@@ -32,8 +33,14 @@ async function busy(btn, fn) {
 
 /* ------------------------------------------------------------ shared pieces */
 
-/** The card itself is a picture (art/render.py makes it); the member's name and code are set over it in gold. */
-const cardFace = (m) => { const st = m.demo ? 'active' : R.memberState(m); return `<div class="card${st === 'active' ? '' : ' off'}" role="img" aria-label="${R.BRAND} card, ${esc(m.name)}, ${esc(m.code)}"><div aria-hidden="true"><span class="who">${esc(m.name)}</span><span class="code">${esc(m.code)}</span><small>${st === 'blocked' ? 'Blocked' : `${st === 'expired' ? 'Ended' : 'Through'} ${esc(day(m.expires_on))}`}</small></div></div>`; };
+/** The card. card3d.js turns it into a 3D object that flips; this picture with the name set over it is what shows without 3D. */
+const cardFace = (m) => {
+  const st = m.demo ? 'active' : R.memberState(m), until = st === 'blocked' ? 'Blocked' : `${st === 'expired' ? 'Ended' : 'Through'} ${day(m.expires_on)}`, label = `${R.BRAND} card, ${esc(m.name)}, ${esc(m.code)}`;
+  return `<mayura-card class="${st === 'active' ? '' : 'off'}" data-label="${label}" data-name="${esc(m.name)}" data-code="${esc(m.code)}" data-until="${esc(until)}"${m.demo || st !== 'active' ? '' : ` data-qr="${esc(R.qrText(m.code))}"`}><div class="card" role="img" aria-label="${label}"><div aria-hidden="true"><span class="who">${esc(m.name)}</span><span class="code">${esc(m.code)}</span><small>${esc(until)}</small></div></div></mayura-card>`;
+};
+/** The home page's marble: bare when the live card will lie on it, with the card in the picture when it can't. */
+const marble = (bare) => `<source media="(max-width:860px)" srcset="img/${bare ? 'marble' : 'card'}-tall.jpg"><img src="img/${bare ? 'marble' : 'card'}-wide.jpg" alt="${bare ? '' : 'The red and gold Mayura card resting on a lotus carved in white marble'}" width="2000" height="1080">`;
+document.addEventListener('flat', (e) => { if (e.target.dataset.on === 'marble') document.querySelector('.hero picture').innerHTML = marble(false); });
 const NEW = (name) => ({ demo: true, name: name || 'Your name', code: 'Your code', expires_on: R.yearFrom(R.istDay()) });
 
 /** QR drawn from the module matrix, dark on white with a 4-module quiet zone (from IIT Delhi Live). */
@@ -82,7 +89,7 @@ function heroCopy() {
     <div class="row">${myCard() ? '<a class="btn" href="#card">Show my card</a>' : '<a class="btn" href="#join">Become a member</a><a class="more" href="#card">I hold a card</a>'}</div>`;
 }
 const viewDeals = {
-  title: 'Privileges', html: () => `<section class="hero"><picture><source media="(max-width:860px)" srcset="img/card-tall.jpg"><img src="img/card-wide.jpg" alt="The red and gold Mayura card resting on a lotus carved in white marble" width="2000" height="1080"></picture><div class="wrap"><div id="L-hero"></div></div></section>
+  title: 'Privileges', html: () => `<section class="hero"><picture>${marble(can3D())}</picture><div class="wrap"><div id="L-hero"></div></div><mayura-card data-on="marble" data-label="The red and gold Mayura card, lying on a lotus carved in white marble"></mayura-card></section>
     <div class="wrap"><div class="index-head"><h1>Privileges</h1><div class="filters"><div><label for="f-q">Search</label><input id="f-q" type="search" value="${esc(filter.q)}"></div><div><label for="f-city">City</label><select id="f-city">${options(R.CITIES, filter.city, 'Every city')}</select></div></div></div>
     <div class="chips" id="L-cats" role="group" aria-label="Category"></div><div id="L-list"></div></div>
     <section class="macro"><img src="img/card-macro.jpg" alt="" loading="lazy" width="1800" height="900"><div class="wrap"><h2>Checked in seconds, at the counter</h2><p>Every card carries its own code. The house scans it, sees your name, and knows you're a member. A card that has ended or isn't real is refused.</p><div class="row"><a class="btn ivory" href="#join">Become a member</a><a class="more" href="#scan">I'm a shopkeeper, check a card</a></div></div></section>`,

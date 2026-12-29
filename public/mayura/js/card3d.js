@@ -10,7 +10,7 @@ export const can3D = (() => { let ok; return () => (ok ??= (() => { try { const 
 
 // surface packs roughness in green and metal in blue, the channels a glTF-style material reads
 const INK = {
-  color: { gold: '#f0c07a', base: '#7a0c17', ivory: '#fbf7ee', navy: '#14163a', enamel: (c) => c },
+  color: { gold: '#ffcb82', base: '#730a13', ivory: '#fbf7ee', navy: '#14163a', enamel: (c) => c },
   surface: { gold: 'rgb(0,56,255)', base: 'rgb(0,88,0)', ivory: 'rgb(0,150,0)', navy: 'rgb(0,150,0)', enamel: () => 'rgb(0,58,0)' },
   height: { gold: '#fff', base: '#606060', ivory: '#707070', navy: '#707070', enamel: () => '#8c8c8c' },
 };
@@ -83,10 +83,10 @@ async function build() {
   // A small studio to reflect: dim walls, two soft boxes, and a thin slanted light that runs across the foil as the card moves
   const room = new T.Scene(), glow = (w, h, x, y, z, k, col, turn = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(col).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); m.rotateZ(turn); room.add(m); };
   room.add(new T.Mesh(new T.SphereGeometry(20, 32, 16), new T.MeshBasicMaterial({ color: new T.Color('#8d8178'), side: T.BackSide })));
-  glow(1.5, 16, -2.6, .5, 11, 7, '#fff1dc', -.5); glow(9, 7, -10, 5, 5, 5, '#ffe6c4'); glow(12, 5, 2, 11, 3, 4, '#fff6ea'); glow(5, 9, 11, -1, 3, 2, '#cfe0ff'); glow(16, 7, 0, -11, 1, .25, '#ffd9b0');
+  glow(.7, 16, -3.4, .5, 11, 5, '#fff1dc', -.5); glow(8, 7, -11, 5, 3.5, 5, '#ffe6c4'); glow(12, 5, 2, 11, 3, 4, '#fff6ea'); glow(5, 9, 11, -1, 3, 2, '#cfe0ff'); glow(16, 7, 0, -11, 1, .8, '#ffe2c4');
   const pm = new T.PMREMGenerator(gl); scene.environment = pm.fromScene(room, .02).texture;
 
-  const sun = new T.DirectionalLight('#ffe2bb', 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 9; sun.shadow.blurSamples = 16; sun.shadow.bias = -.0006;
+  const sun = new T.DirectionalLight('#fff0dc', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 9; sun.shadow.blurSamples = 16; sun.shadow.bias = -.0006;
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 60 });
   const floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ color: '#2c1410', opacity: .4 })); floor.receiveShadow = true;
   scene.add(sun, sun.target, floor);
@@ -99,7 +99,7 @@ async function build() {
   const flatGeo = new T.ShapeGeometry(shape(B), 14); { const p = flatGeo.attributes.position, uv = flatGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CW + .5, p.getY(i) / CH + .5); }
   const face = (side) => {
     const maps = Object.fromEntries(['color', 'surface', 'height'].map((k) => { const cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(PX * H / W); const t = new T.CanvasTexture(cv); t.anisotropy = gl.capabilities.getMaxAnisotropy(); if (k === 'color') t.colorSpace = T.SRGBColorSpace; return [k, t]; }));
-    const mat = new T.MeshPhysicalMaterial({ map: maps.color, roughnessMap: maps.surface, metalnessMap: maps.surface, roughness: 1, metalness: 1, bumpMap: maps.height, bumpScale: 1.6, clearcoat: .5, clearcoatRoughness: .07 });
+    const mat = new T.MeshPhysicalMaterial({ map: maps.color, roughnessMap: maps.surface, metalnessMap: maps.surface, roughness: 1, metalness: 1, bumpMap: maps.height, bumpScale: 1.6, clearcoat: .42, clearcoatRoughness: .06 });
     const m = new T.Mesh(flatGeo, mat), g = new T.Group(); m.position.z = DEPTH / 2 + .0015; g.add(m); turn.add(g);
     return { g, paint(f) { for (const k in maps) { draw(maps[k].image, k, side, f); maps[k].needsUpdate = true; } } };
   };
@@ -119,7 +119,7 @@ function frame() {
     const m = window.matchMedia('(max-width:860px)').matches ? MARBLE.tall : MARBLE.wide, k = Math.max(w / m.iw, h / m.ih), fw = m.iw * k, fh = m.ih * k;   // the same crop as object-fit: cover
     cam.up.set(0, 0, 1); cam.fov = 2 * Math.atan(m.tan) / RAD; cam.aspect = fw / fh; cam.near = 5; cam.far = 80; cam.position.set(...m.cam); cam.lookAt(...m.aim); cam.setViewOffset(fw, fh, (fw - w) * m.px, (fh - h) * m.py, w, h); cam.updateMatrixWorld();
     gl.setSize(w, h); gl.domElement.style.inset = '0';
-    s.pose.rotation.set(5 * RAD, -4 * RAD, m.rot * RAD); s.rest = 1.5; s.pose.position.set(0, 0, s.rest); s.floor.position.set(0, 0, .95); s.sun.position.set(-16.4, -6.8, 11); s.scene.environmentRotation.set(-42 * RAD, 0, 0);
+    s.pose.rotation.set(5 * RAD, -4 * RAD, m.rot * RAD); s.rest = 1.5; s.pose.position.set(0, 0, s.rest); s.floor.position.set(0, 0, .95); s.sun.shadow.radius = 8; s.sun.position.set(-16.4, -6.8, 11); s.scene.environmentRotation.set(-42 * RAD, 0, 0);
     s.reverse.g.rotation.set(Math.PI, 0, 0);
     s.pose.updateMatrixWorld(); const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new T.Vector3(x * CW / 2, y * CH / 2, 0).applyMatrix4(s.pose.matrixWorld).project(cam)), X = v.map((p) => (p.x + 1) * 50), Y = v.map((p) => (1 - p.y) * 50);
     Object.assign(host.btn.style, { left: `${Math.min(...X)}%`, right: `${100 - Math.max(...X)}%`, top: `${Math.min(...Y)}%`, bottom: `${100 - Math.max(...Y)}%` });
@@ -127,7 +127,7 @@ function frame() {
     const cw = w * 1.36, ch = h * 1.6, see = (ch / w) * CW, fov = 26;   // room round the card for the turn and its shadow
     cam.up.set(0, 1, 0); cam.clearViewOffset(); cam.fov = fov; cam.aspect = cw / ch; cam.near = 1; cam.far = 80; cam.position.set(0, 0, see / 2 / Math.tan(fov * RAD / 2) + DEPTH / 2); cam.lookAt(0, 0, 0);
     gl.setSize(cw, ch); gl.domElement.style.inset = `${-(ch - h) / 2}px auto auto ${-(cw - w) / 2}px`;
-    s.pose.rotation.set(0, 0, 0); s.rest = 0; s.pose.position.set(0, 0, 0); s.floor.position.set(0, 0, -1.3); s.sun.position.set(-5, 9, 15); s.scene.environmentRotation.set(0, 0, 0);
+    s.pose.rotation.set(0, 0, 0); s.rest = 0; s.pose.position.set(0, 0, 0); s.floor.position.set(0, 0, -1.3); s.sun.shadow.radius = 16; s.sun.position.set(-5, 9, 15); s.scene.environmentRotation.set(0, 0, 0);
     s.reverse.g.rotation.set(0, Math.PI, 0); host.btn.style.inset = '0';
   }
   cam.updateProjectionMatrix(); kick();
@@ -138,7 +138,7 @@ function tick(now) {
   if (calm()) { s.a = want; s.va = 0; s.tx = s.x; s.ty = s.y; s.drop = 0; }
   for (; dt > 0; dt -= 1 / 120) { const h = Math.min(dt, 1 / 120); s.va += ((want - s.a) * 34 - s.va * 10.4) * h; s.a += s.va * h; const e = 1 - Math.exp(-7 * h); s.tx += (s.x - s.tx) * e; s.ty += (s.y - s.ty) * e; s.drop -= s.drop * (1 - Math.exp(-3.4 * h)); }
   const up = Math.abs(Math.sin(s.a));
-  if (onMarble) { s.turn.rotation.set(s.a + s.ty * .07 + s.drop * .16, s.tx * .07, 0); s.pose.position.z = s.rest + up * 2.7 + s.drop + Math.abs(s.tx) * .18; }
+  if (onMarble) { s.turn.rotation.set(s.a + s.ty * .07 + s.drop * .16, s.tx * .07, 0); s.pose.position.set(0, -up * 1.1, s.rest + up * 2.35 + s.drop + Math.abs(s.tx) * .18); }
   else { s.turn.rotation.set(s.ty * .2, s.a + s.tx * .24, 0, 'XYZ'); s.pose.position.z = -up * 1.2; }
   s.gl.render(s.scene, s.cam);
   if (Math.abs(want - s.a) + Math.abs(s.va) + Math.abs(s.x - s.tx) + Math.abs(s.y - s.ty) + s.drop > .004) kick();
